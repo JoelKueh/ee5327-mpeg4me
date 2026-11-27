@@ -30,6 +30,9 @@ set_app_var cache_read ./synopsys_cache
 set_app_var cache_file_chmod_octal 666
 set_app_var cache_dir_chmod_octal 777
 
+# Set output SVF file
+set_svf ${OUT_DIR}/${DESIGN_NAME}.svf
+
 # Suppress noisy log messages
 suppress_message {PWR-806 PWR-730 OPT-319 UID-401}
 

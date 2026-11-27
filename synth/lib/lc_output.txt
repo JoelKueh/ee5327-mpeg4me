@@ -22,16 +22,16 @@
 
 Initializing...
 Reading '/home/kuehn348/src/ee5327/ee5327-mpeg4me/synth/lib/sram_macros.lib' ...
-Warning: Line 83, The 'index_1' attribute has size 1, which is not 
+Warning: Line 88, The 'index_1' attribute has size 1, which is not 
         used for any purpose with its associated variable. (LBDB-275)
-Warning: Line 87, The 'index_1' attribute has size 1, which is not 
+Warning: Line 92, The 'index_1' attribute has size 1, which is not 
         used for any purpose with its associated variable. (LBDB-275)
 Warning: Line 1, The 'default_cell_leakage_power' attribute is not specified. Using 0.00. (LBDB-172)
 Warning: Line 1, The 'default_leakage_power_density' attribute is not specified. Using 0.00. (LBDB-172)
 Technology library 'sram_macros_lib' read successfully
 Wrote the 'sram_macros_lib' library to '/home/kuehn348/src/ee5327/ee5327-mpeg4me/synth/lib/sram_macros.db' successfully
-Maximum memory usage for this session: 111.23 MB
+Maximum memory usage for this session: 111.42 MB
 CPU usage for this session:      1 seconds (  0.00 hours)
-Elapsed time for this session:      5 seconds (  0.00 hours)
+Elapsed time for this session:      4 seconds (  0.00 hours)
 Thank you for using Library Compiler.
 

@@ -133,4 +133,44 @@ saif: $(RTL_SOURCES) $(SIM_SOURCES)
 	cd $(BUILD_DIR)/saif && ./simv_saif -lca -l saif_run.log
 	mv $(BUILD_DIR)/saif/me_top_rtl.saif $(SYNTH_DIR)/inputs/constraints/me_top_rtl.saif
 
-.PHONY: all build clean test test-module test-full list-tests filelist synth
+# ----- Formality --------------------------------------------------------------
+
+FM_SCRIPT ?= scripts/fm_flow.tcl
+FM_LOG    ?= logs/formality.log
+
+FM_SCRIPT ?= scripts/fm_flow.tcl
+
+formality: $(FILELIST)
+	@echo "==> Running Formality for top module: $(TOP_MODULE)"
+	@mkdir -p $(SYNTH_DIR)/logs
+	@cd $(SYNTH_DIR) && \
+		DESIGN_NAME=$(DESIGN_NAME) TOP_MODULE=$(TOP_MODULE) \
+		fm_shell -f $(FM_SCRIPT) < /dev/null
+
+# ----- ICC2 ------------------------------------------------------------------
+
+PHYS_DIR   ?= phys
+NDM_SCRIPT ?= scripts/ndm_creation_flow.tcl
+FP_SCRIPT  ?= scripts/floorplan_place.tcl
+PNR_SCRIPT ?= scripts/cts_route_signoff.tcl
+
+ndm:
+	@echo "==> Building NDM reference libraries"
+	@cd $(PHYS_DIR) && \
+		lm_shell -f $(NDM_SCRIPT)
+
+floorplan:
+	@echo "==> Running ICC2 floorplan & placement for $(DESIGN_NAME) (top: $(TOP_MODULE))"
+	@cd $(PHYS_DIR) && \
+		DESIGN_NAME=$(DESIGN_NAME) TOP_MODULE=$(TOP_MODULE) \
+		icc2_shell -f $(FP_SCRIPT)
+
+pnr:
+	@echo "==> Running ICC2 CTS, routing & sign-off for $(DESIGN_NAME) (top: $(TOP_MODULE))"
+	@cd $(PHYS_DIR) && \
+		DESIGN_NAME=$(DESIGN_NAME) TOP_MODULE=$(TOP_MODULE) \
+		icc2_shell -f $(PNR_SCRIPT)
+
+apr: floorplan pnr
+
+.PHONY: all build clean test test-module test-full list-tests filelist synth formality ndm floorplan pnr apr

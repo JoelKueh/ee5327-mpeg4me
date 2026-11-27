@@ -8,7 +8,7 @@ if {[info exists ::env(CLK_PERIOD)]} {
 create_clock -name clk -period $clk_period [get_ports clk]
 set_dont_touch_network [get_clocks clk]
 set_ideal_network [get_clocks clk]
-set_clock_uncertainty -setup 0.20 [get_clocks clk]
+set_clock_uncertainty -setup 0.05 [get_clocks clk]
 
 ###############################################
 ## Input Constraints

@@ -1,0 +1,22 @@
+ -----------------------------------------------
+ fault class                     code   #faults
+ ------------------------------  ----  ---------
+ Detected                         DT     422911
+ Possibly detected                PT          0
+ Undetectable                     UD       1648
+ ATPG untestable                  AU         11
+ Not detected                     ND         84
+ -----------------------------------------------
+ total faults                            424654
+ test coverage                            99.98%
+ fault coverage                           99.59%
+ -----------------------------------------------
+            Pattern Summary Report
+ -----------------------------------------------
+ #internal patterns                         737
+     #basic_scan patterns                   737
+ -----------------------------------------------
+            CPU Usage Summary Report
+ -----------------------------------------------
+ Total CPU time                           25.02
+ -----------------------------------------------

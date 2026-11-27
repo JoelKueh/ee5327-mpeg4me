@@ -7,9 +7,14 @@ library (sram_macros_lib) {
     leakage_power_unit : "1uW";
     capacitive_load_unit (1, pf);
 
+    bus_naming_style : "%s[%d]";
+
     nom_process : 1.0;
     nom_temperature : 25.0;
     nom_voltage : 0.8;
+
+    voltage_map (VDD, 0.8);
+    voltage_map (VSS, 0.0);
 
     operating_conditions (tt0p8v25c) {
         process : 1.0;
@@ -88,10 +93,10 @@ library (sram_macros_lib) {
     }
 
     /* =================================================================
-     * CELL 1: sram_128x96 (12,288 bits, 1R1W 2-Port)
-     * Area: 2723.3 um^2 (~0.222 um^2/bit incl. 2P decoders & I/O)
-     * Access Time: 305 ps (ref: Yabuuchi et al., VLSI 2016: 313 ps)
-     * ================================================================= */
+    - CELL 1: sram_128x96 (12,288 bits, 1R1W 2-Port)
+    - Area: 2723.3 um^2 (~0.222 um^2/bit incl. 2P decoders & I/O)
+    - Access Time: 305 ps (ref: Yabuuchi et al., VLSI 2016: 313 ps)
+    - ================================================================= */
     cell (sram_128x96) {
         area : 2723.3;
         dont_touch : true;
@@ -99,6 +104,15 @@ library (sram_macros_lib) {
         is_macro_cell : true;
         interface_timing : true;
         cell_leakage_power : 10.4;
+
+        pg_pin (VDD) {
+            voltage_name : VDD;
+            pg_type : primary_power;
+        }
+        pg_pin (VSS) {
+            voltage_name : VSS;
+            pg_type : primary_ground;
+        }
 
         pin (CLK) {
             direction : input;
@@ -224,10 +238,10 @@ library (sram_macros_lib) {
     }
 
     /* =================================================================
-     * CELL 2: sram_128x104 (13,312 bits, 1R1W 2-Port)
-     * Area: 2912.7 um^2 (~0.219 um^2/bit incl. 2P decoders & I/O)
-     * Access Time: 310 ps
-     * ================================================================= */
+    - CELL 2: sram_128x104 (13,312 bits, 1R1W 2-Port)
+    - Area: 2912.7 um^2 (~0.219 um^2/bit incl. 2P decoders & I/O)
+    - Access Time: 310 ps
+    - ================================================================= */
     cell (sram_128x104) {
         area : 2912.7;
         dont_touch : true;
@@ -235,6 +249,15 @@ library (sram_macros_lib) {
         is_macro_cell : true;
         interface_timing : true;
         cell_leakage_power : 11.3;
+
+        pg_pin (VDD) {
+            voltage_name : VDD;
+            pg_type : primary_power;
+        }
+        pg_pin (VSS) {
+            voltage_name : VSS;
+            pg_type : primary_ground;
+        }
 
         pin (CLK) {
             direction : input;
@@ -360,10 +383,10 @@ library (sram_macros_lib) {
     }
 
     /* =================================================================
-     * CELL 3: sram_128x112 (14,336 bits, 1R1W 2-Port)
-     * Area: 3102.2 um^2 (~0.216 um^2/bit incl. 2P decoders & I/O)
-     * Access Time: 315 ps
-     * ================================================================= */
+    - CELL 3: sram_128x112 (14,336 bits, 1R1W 2-Port)
+    - Area: 3102.2 um^2 (~0.216 um^2/bit incl. 2P decoders & I/O)
+    - Access Time: 315 ps
+    - ================================================================= */
     cell (sram_128x112) {
         area : 3102.2;
         dont_touch : true;
@@ -371,6 +394,15 @@ library (sram_macros_lib) {
         is_macro_cell : true;
         interface_timing : true;
         cell_leakage_power : 12.2;
+
+        pg_pin (VDD) {
+            voltage_name : VDD;
+            pg_type : primary_power;
+        }
+        pg_pin (VSS) {
+            voltage_name : VSS;
+            pg_type : primary_ground;
+        }
 
         pin (CLK) {
             direction : input;
@@ -496,10 +528,10 @@ library (sram_macros_lib) {
     }
 
     /* =================================================================
-     * CELL 4: sram_128x120 (15,360 bits, 1R1W 2-Port)
-     * Area: 3291.6 um^2 (~0.214 um^2/bit incl. 2P decoders & I/O)
-     * Access Time: 320 ps
-     * ================================================================= */
+    - CELL 4: sram_128x120 (15,360 bits, 1R1W 2-Port)
+    - Area: 3291.6 um^2 (~0.214 um^2/bit incl. 2P decoders & I/O)
+    - Access Time: 320 ps
+    - ================================================================= */
     cell (sram_128x120) {
         area : 3291.6;
         dont_touch : true;
@@ -507,6 +539,15 @@ library (sram_macros_lib) {
         is_macro_cell : true;
         interface_timing : true;
         cell_leakage_power : 13.0;
+
+        pg_pin (VDD) {
+            voltage_name : VDD;
+            pg_type : primary_power;
+        }
+        pg_pin (VSS) {
+            voltage_name : VSS;
+            pg_type : primary_ground;
+        }
 
         pin (CLK) {
             direction : input;

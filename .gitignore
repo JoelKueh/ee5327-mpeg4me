@@ -24,3 +24,8 @@ synth/*
 !synth/lib
 !synth/inputs
 !synth/scripts
+
+phys/*
+!phys/lib
+!phys/inputs
+!phys/scripts
