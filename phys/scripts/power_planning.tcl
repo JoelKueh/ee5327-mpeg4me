@@ -3,7 +3,7 @@ create_pg_ring_pattern R2  -vertical_layer M9 -horizontal_layer M8 -horizontal_w
  
 lappend pg_mesh_strategies ring2
 
-set_pg_strategy ring2 -core -pattern  "{name: R2} {nets: {VDD VSS}} {offset:{15 15}}" -extension "{nets: {VDD VSS}} {side: 1 2 3 4} {stop: pad_rings}"
+set_pg_strategy ring2 -core -pattern  "{name: R2} {nets: {VDD VSS}} {offset:{15 15}}"
 
 set PG_grid {
     {M1 vertical 0.36   0.032 0.0 }
