@@ -107,8 +107,8 @@ module fs_computer import me_pkg::*; (
 
     always_comb begin
         // Advance rb pipeline delay register
-        for (int i = 1; i < 5; i++) rb_d[i] = subcycle_idx_q == 2'd3 ? rb_q[i-1] : rb_q[i];
-        rb_d[0] = rb;
+        for (int i = 1; i < 5; i++) rb_d[i] = (subcycle_idx_q == 2'd3) ? rb_q[i-1] : rb_q[i];
+        rb_d[0] = (subcycle_idx == 2'd0) ? rb : rb_q[0];
 
         // Advance cb circular shift register
         for (int i = 0; i < 4; i++) begin

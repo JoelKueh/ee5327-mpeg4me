@@ -1,14 +1,16 @@
 // me_top_saif_tb.sv
 //
-// Standalone stimulus-only testbench for me_top (based on fs_control_unit_test)
-// to generate SAIF switching activity without stall cycles or checkers.
+// Standalone stimulus-only testbench for me_top (with 4-subcycle streamed
+// rb_in/cb_in) to generate SAIF switching activity without stall cycles or checkers.
 
 module me_top_saif_tb;
 
     import me_pkg::*;
     import fs_tb_common_pkg::*;
 
-    localparam int NUM_RB_ROWS = WINDOW_SIZE + 7; // 39 rows
+    localparam int NUM_RB_ROWS   = WINDOW_SIZE + 7;   // 39 rows
+    localparam int RB_PELS       = WINDOW_SIZE + 7;   // 39 pels per row
+    localparam int RB_CHUNK_PELS = (RB_PELS + 3) / 4; // 10 pels/cycle
 
     typedef logic [WINDOW_SIZE+6:0][PEL_W-1:0] rb_row_t;
     typedef logic [3:0][PEL_W-1:0]             pel_row_t;
@@ -19,8 +21,9 @@ module me_top_saif_tb;
     logic                                      clk;
     logic                                      clear;
     logic                                      stall;
-    logic [WINDOW_SIZE+6:0][PEL_W-1:0]         rb;
-    logic [3:0][PEL_W-1:0]                     cb[4];
+    logic [1:0]                                subcycle_idx;
+    logic [RB_CHUNK_PELS-1:0][PEL_W-1:0]       rb_in;
+    logic [3:0][PEL_W-1:0]                     cb_in;
 
     logic                                      result_4x4_valid[4];
     logic                                      result_4x8_valid[2];
@@ -31,13 +34,6 @@ module me_top_saif_tb;
 
     comb_sad_id_t                              result_16x8_id;
     logic [1:0]                                result_16x16_sb_idx;
-
-    logic [SAD_4X4_W-1:0]                      result_min_4x4[4];
-    logic [SAD_8X4_W-1:0]                      result_min_4x8[2];
-    logic [SAD_8X4_W-1:0]                      result_min_8x4[2];
-    logic [SAD_8X8_W-1:0]                      result_min_8x8;
-    logic [SAD_16X8_W-1:0]                     result_min_16x8;
-    logic [SAD_16X16_W-1:0]                    result_min_16x16;
 
     mv_t                                       result_mv_4x4[4];
     mv_t                                       result_mv_4x8[2];
@@ -54,13 +50,19 @@ module me_top_saif_tb;
         forever #5 clk = ~clk;
     end
 
-    // Drives one active subcycle beat with no stalls
-    task automatic drive_subcycle(rb_row_t rb_d, pel_row_t cb_d[4]);
-        stall <= 1'b0;
-        rb    <= rb_d;
-        for (int q = 0; q < 4; q++) begin
-            cb[q] <= cb_d[q];
+    // Drives one active subcycle beat (10-pel rb_in chunk + 4-pel cb_in row) with no stalls
+    task automatic drive_subcycle(rb_row_t rb_d, pel_row_t cb_d, logic [1:0] sub);
+        stall        <= 1'b0;
+        subcycle_idx <= sub;
+        cb_in        <= cb_d;
+
+        for (int i = 0; i < RB_CHUNK_PELS; i++) begin
+            if (int'(sub) * RB_CHUNK_PELS + i < RB_PELS)
+                rb_in[i] <= rb_d[int'(sub) * RB_CHUNK_PELS + i];
+            else
+                rb_in[i] <= '0;
         end
+
         @(posedge clk);
     endtask
 
@@ -80,11 +82,9 @@ module me_top_saif_tb;
 
         for (int r = 0; r < NUM_RB_ROWS; r++) begin
             for (int sub = 0; sub < 4; sub++) begin
-                pel_row_t cb_sub[4];
-                for (int q = 0; q < 4; q++) begin
-                    cb_sub[q] = (r < 4) ? cb_blk[q][3 - sub] : '0;
-                end
-                drive_subcycle(rb_d[r], cb_sub);
+                // Quadrant r (0..3) is streamed during input row r; drive '0 otherwise for clean SAIF
+                pel_row_t cb_sub = (r < 4) ? cb_blk[r][3 - sub] : '0;
+                drive_subcycle(rb_d[r], cb_sub, sub[1:0]);
             end
         end
     endtask
@@ -99,8 +99,10 @@ module me_top_saif_tb;
 
         drive_subblock(dummy_rb, dummy_cb);
 
-        stall <= 1'b0;
-        repeat (16) @(posedge clk);
+        // Advance subcycle_idx for 20 cycles (16 + 4-cycle me_top pre-fill latency)
+        for (int i = 0; i < 20; i++) begin
+            drive_subcycle('0, '0, i[1:0]);
+        end
     endtask
 
     task automatic get_sb(
@@ -179,10 +181,11 @@ module me_top_saif_tb;
         // Enable SystemVerilog RTL (logic, structs) and unpacked array (MDA) toggle tracking
         $set_gate_level_monitoring("rtl_on", "sv", "mda");
 
-        clear <= 1'b1;
-        stall <= 1'b0;
-        rb    <= '0;
-        for (int q = 0; q < 4; q++) cb[q] <= '0;
+        clear        <= 1'b1;
+        stall        <= 1'b0;
+        subcycle_idx <= 2'd3;
+        rb_in        <= '0;
+        cb_in        <= '0;
         repeat (4) @(posedge clk);
         clear <= 1'b0;
 
