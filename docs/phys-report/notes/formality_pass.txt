@@ -15,3 +15,32 @@ Matched Compare Points     BBPin    Loop   BBNet     Cut    Port     DFF     LAT
 Passing (equivalent)         398       0       0       0     270    9837       0   10505
 Failing (not equivalent)       0       0       0       0       0       0       0       0
 ****************************************************************************************
+
+
+
+********************************* Verification Results *********************************
+Verification SUCCEEDED
+   ATTENTION: synopsys_auto_setup mode was enabled.
+              See Synopsys Auto Setup Summary for details.
+----------------------------------------------------------
+ Reference design: r:/WORK/me_top
+ Implementation design: i:/WORK/me_top
+ 11193 Passing compare points
+----------------------------------------------------------------------------------------
+Matched Compare Points     BBPin    Loop   BBNet     Cut    Port     DFF     LAT   TOTAL
+----------------------------------------------------------------------------------------
+Passing (equivalent)         398       0       0       0     125   10670       0   11193
+Failing (not equivalent)       0       0       0       0       0       0       0       0
+****************************************************************************************
+1
+if {$status == 1} {
+    puts "==> FORMALITY: Verification SUCCEEDED"
+    exit 0
+} else {
+    puts "==> FORMALITY: Verification FAILED"
+    report_failing_points > ${LOG_DIR}/formality_failing.rpt
+    save_session -replace ${OUT_DIR}/${design_name}_fail.fss
+    exit 1
+}
+==> FORMALITY: Verification SUCCEEDED
+

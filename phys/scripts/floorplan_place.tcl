@@ -101,23 +101,50 @@ if {[sizeof_collection [get_ports -quiet test_se]] > 0} {
 save_lib -as ${DESIGN_NAME}_import_design
 
 #### Block-level floorplan: 330x330 um die, 280x280 um core (~55% util) ###
+# Core area: {25 25} to {305 305}
 initialize_floorplan \
     -boundary { {0 0} {0 330} {330 330} {330 0} } \
     -control_type die \
     -core_offset {25 25 25 25} \
     -use_site_row
 
-### Place block-level metal boundary pins ###
-place_pins -self
-
-### Automatic SRAM Macro Placement & Keepout Halos ###
+### Manual SRAM Macro Placement & Keepout Halos ###
+set ram_a [get_cells -quiet -hierarchical "control/comb8x8/ram_a/g_128x112_u_macro"]
+set ram_b [get_cells -quiet -hierarchical "control/comb8x8/ram_b/g_128x112_u_macro"]
+set ram_c [get_cells -quiet -hierarchical "control/comb8x8/ram_c/g_128x120_u_macro"]
 set sram_macros [get_cells -quiet -hierarchical -filter "is_hard_macro==true"]
-if {[sizeof_collection $sram_macros] > 0} {
-    create_keepout_margin -type hard -outer {2 2 2 2} $sram_macros
-    create_placement -floorplan -congestion -effort high
-    check_legality -cells $sram_macros
-    set_attribute $sram_macros physical_status fixed
+
+if {[sizeof_collection $sram_macros] == 0} {
+    puts "==>FATAL: No SRAM macros found in design. Exiting..."
+    exit
 }
+
+# Orient small SRAMs so pins face East (into core) and large SRAM so pins face West
+# (Assumes R90 puts pins on the East edge, matching your original ram_a/ram_c orientation)
+set_attribute $ram_a orientation R90
+set_attribute $ram_b orientation R90
+set_attribute $ram_c orientation MXR90
+
+# Left side (x = 30, leaving 5 um halo from x = 25 left core edge):
+# ram_a: y = 219.0 to 299.34 (5.66 um below y = 305 top core edge)
+# ram_b: y = 128.0 to 208.34 (10.66 um channel below ram_a for 5+5 um halos)
+move_objects -to {30.0 219.0} $ram_a
+move_objects -to {30.0 128.0} $ram_b
+
+# Right side (x = 255.0 to 299.73, leaving 5.27 um halo from x = 305 right core edge):
+# ram_c: y = 215.0 to 299.82 (5.18 um below y = 305 top core edge)
+move_objects -to {255.0 215.0} $ram_c
+
+# 5 um hard keepout halo on all sides
+create_keepout_margin -type hard -outer {5 5 5 5} $sram_macros
+
+# Snap to legal manufacturing grid/site rows and lock
+legalize_placement -cells $sram_macros
+check_legality -cells $sram_macros
+set_attribute $sram_macros physical_status fixed
+
+### Place block-level metal boundary pins AFTER macros are fixed ###
+place_pins -self
 
 save_block -as cp_before_power_planning
 
@@ -129,7 +156,8 @@ if {[file exists ${IN_DIR}/${DESIGN_NAME}.scan.def]} {
     puts "==>INFORMATION: Reading ${IN_DIR}/${DESIGN_NAME}.scan.def"
     read_def ${IN_DIR}/${DESIGN_NAME}.scan.def
 } else {
-    puts "==>WARNING: ${IN_DIR}/${DESIGN_NAME}.scan.def not found. Continuing without SCANDEF..."
+    puts "==>FATAL: ${IN_DIR}/${DESIGN_NAME}.scan.def not found. Exiting..."
+    exit
 }
 
 ### Path group creation ###

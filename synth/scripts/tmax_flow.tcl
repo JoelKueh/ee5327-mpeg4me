@@ -1,6 +1,6 @@
 ###################################################################
 # These environment variables must be set before runnning
-set DESIGN_NAME "h264_FINAL"
+set DESIGN_NAME "h264_FINAL_FEW_PINS"
 set TOP_MODULE  "me_top"
 
 set OUT_DIR ./outputs/${DESIGN_NAME}
