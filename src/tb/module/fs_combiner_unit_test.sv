@@ -14,8 +14,6 @@ module fs_combiner_unit_test;
     // test wiring
     // ------------------------------------------------------------------
 
-    localparam int SLICE_SIZE = WINDOW_SIZE / 4; // 8 SADs per subcycle
-
     typedef logic [SAD_8X8_W-1:0] sad_row_t[WINDOW_SIZE];
 
     logic                       clk;
@@ -26,7 +24,8 @@ module fs_combiner_unit_test;
     logic                       sad_8x8_last;
     logic [1:0]                 sb_idx_8x8;
     logic [SW_IDX_W-1:0]        sw_idx_8x8;
-    logic [SAD_8X8_W-1:0]       sad_8x8[WINDOW_SIZE];
+    logic [1:0]                 subcycle_idx_8x8;
+    logic [SAD_8X8_W-1:0]       sad_8x8[SLICE_SIZE];
 
     logic                       sad_16x8_valid;
     logic                       sad_16x8_last;
@@ -52,8 +51,8 @@ module fs_combiner_unit_test;
     end
 
     // Drive a single 4-subcycle row beat.
-    // When v == 1: sad_8x8_valid pulses high on subcycle 0 and is 0 on subcycles 1..3,
-    // while sad_8x8, sb_idx_8x8, sw_idx_8x8, and sad_8x8_last are held stable across all 4 cycles.
+    // sad_8x8_valid is held at v across all 4 subcycles while subcycle_idx_8x8
+    // steps 0..3 and sad_8x8 carries the stride-4 quarter-width slice.
     task automatic drive_row_4cycles(
         logic       do_s,
         logic       l,
@@ -62,25 +61,23 @@ module fs_combiner_unit_test;
         logic [SW_IDX_W-1:0] sw_idx,
         sad_row_t   sad_buf
     );
-        // Optional stall cycles before the valid row arrives
+        // Optional stall cycle before the row arrives
         if (do_s) begin
             clear_in      <= 1'b0;
             sad_8x8_valid <= 1'b0;
             @(posedge clk);
         end
 
-        // Subcycle 0: assert sad_8x8_valid = v and present held payload
-        clear_in      <= 1'b0;
-        sad_8x8_valid <= v;
-        sad_8x8_last  <= l;
-        sb_idx_8x8    <= sb_idx;
-        sw_idx_8x8    <= sw_idx;
-        sad_8x8       <= sad_buf;
-        @(posedge clk);
-
-        // Subcycles 1, 2, 3: deassert sad_8x8_valid, keep payload held for 3 more cycles
-        for (int sub = 1; sub < 4; sub++) begin
-            sad_8x8_valid <= 1'b0;
+        for (int sub = 0; sub < 4; sub++) begin
+            clear_in         <= 1'b0;
+            sad_8x8_valid    <= v;
+            sad_8x8_last     <= l;
+            sb_idx_8x8       <= sb_idx;
+            sw_idx_8x8       <= sw_idx;
+            subcycle_idx_8x8 <= sub[1:0];
+            for (int i = 0; i < SLICE_SIZE; i++) begin
+                sad_8x8[i] <= sad_buf[4 * i + sub];
+            end
             @(posedge clk);
         end
     endtask
@@ -169,14 +166,15 @@ module fs_combiner_unit_test;
     task setup();
         svunit_ut.setup();
         @(posedge clk);
-        clear_in      <= 1'b1;
-        sad_8x8_valid <= 1'b0;
-        sad_8x8_last  <= 1'b0;
-        sb_idx_8x8    <= '0;
-        sw_idx_8x8    <= '0;
-        for (int i = 0; i < WINDOW_SIZE; i++) sad_8x8[i] <= '0;
+        clear_in         <= 1'b1;
+        sad_8x8_valid    <= 1'b0;
+        sad_8x8_last     <= 1'b0;
+        sb_idx_8x8       <= '0;
+        sw_idx_8x8       <= '0;
+        subcycle_idx_8x8 <= '0;
+        for (int i = 0; i < SLICE_SIZE; i++) sad_8x8[i] <= '0;
         @(posedge clk);
-        clear_in      <= 1'b0;
+        clear_in         <= 1'b0;
     endtask
 
     task teardown();
@@ -202,7 +200,8 @@ module fs_combiner_unit_test;
         drive_block(0, sad_buf);
         drive_block(0, sad_buf);
 
-        // Drain final pipeline stages
+        // Deassert valid and drain final pipeline stages
+        sad_8x8_valid <= 1'b0;
         repeat (8) @(posedge clk);
         disable fork;
 
@@ -229,7 +228,8 @@ module fs_combiner_unit_test;
         drive_block(1, sad_buf);
         drive_block(1, sad_buf);
 
-        // Drain final pipeline stages
+        // Deassert valid and drain final pipeline stages
+        sad_8x8_valid <= 1'b0;
         repeat (8) @(posedge clk);
         disable fork;
 

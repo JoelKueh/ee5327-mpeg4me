@@ -246,6 +246,8 @@ change_names -hierarchy -verbose -rules verilog > ${LOG_DIR}/change_names.log
 # Write TetraMAX test protocol BEFORE locking test pins back to functional 0
 dft_drc -verbose -coverage > ${REPORT_DIR}/${DESIGN_NAME}.PostDFTDRC.rpt
 write_test_protocol -output ${OUT_DIR}/${DESIGN_NAME}.spf
+write_scan_def -output ${OUT_DIR}/${DESIGN_NAME}.scan.def
+check_scan_def > ${REPORT_DIR}/${DESIGN_NAME}.check_scan_def.rpt
 
 # Restore functional mode for ICC2 SDC and timing reports
 set_case_analysis 0 [get_ports {test_se test_tm}]

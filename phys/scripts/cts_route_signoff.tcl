@@ -214,10 +214,10 @@ route_detail -incremental true -max_number_iterations 10
 redirect -file ${REPORT_DIR}/${DESIGN_NAME}.check_routes.rpt { check_routes }
 
 #### Final Reporting (includes report_design & report_area for Report II) ####
-report_design > ${REPORT_DIR}/${DESIGN_NAME}.design.rpt
-report_area   > ${REPORT_DIR}/${DESIGN_NAME}.area.rpt
-report_qor    > ${REPORT_DIR}/${DESIGN_NAME}.qor.rpt
-report_power  > ${REPORT_DIR}/${DESIGN_NAME}.power.rpt
+report_design       > ${REPORT_DIR}/${DESIGN_NAME}.design.rpt
+report_utilization  > ${REPORT_DIR}/${DESIGN_NAME}.area.rpt
+report_qor          > ${REPORT_DIR}/${DESIGN_NAME}.qor.rpt
+report_power        > ${REPORT_DIR}/${DESIGN_NAME}.power.rpt
 
 redirect -file ${REPORT_DIR}/${DESIGN_NAME}.clock.rpt {
     report_clock_qor -type summary
