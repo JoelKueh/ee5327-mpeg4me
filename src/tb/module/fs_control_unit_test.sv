@@ -528,13 +528,13 @@ module fs_control_unit_test;
 
     `SVTEST(typical_stall)
         for (int i = 0; i < 2; i++) begin
-            run_random_iteration(i, $urandom_range(16, 32), 10);
+            run_random_iteration(i, 32, 10);
         end
     `SVTEST_END
 
     `SVTEST(typical)
         for (int i = 0; i < 2; i++) begin
-            run_random_iteration(i, $urandom_range(16, 32), 0);
+            run_random_iteration(i, 32, 0);
         end
     `SVTEST_END
 

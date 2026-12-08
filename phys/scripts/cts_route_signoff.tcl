@@ -47,14 +47,19 @@ set_attribute -objects [get_layers {M1 M3 M5 M7 M9 M11}] -name routing_direction
 set_attribute -objects [get_layers {M2 M4 M6 M8 M10}]    -name routing_direction -value horizontal
 
 ### Operating conditions & parasitics ###
-set_operating_conditions -max tt0p8v25c -min tt0p8v25c
+set_operating_conditions \
+    -max tt0p8v25c -max_library N16ADFP_StdCelltt0p8v25c_ccs \
+    -min tt0p8v25c -min_library N16ADFP_StdCelltt0p8v25c_ccs
 read_parasitic_tech -tlup $MAX_TLUPLUS_FILE -name tlu_max
 read_parasitic_tech -tlup $MIN_TLUPLUS_FILE -name tlu_min
 set_parasitic_parameters -early_spec tlu_min -late_spec tlu_max
 
 ### Optional: Read SAIF for accurate post-route power ###
 if {[file exists ${IN_DIR}/${DESIGN_NAME}_scaled.saif]} {
-    read_saif ${IN_DIR}/${DESIGN_NAME}_scaled.saif
+    read_saif ${IN_DIR}/${DESIGN_NAME}_scaled.saif -strip_path me_top_saif_tb/dut
+} else {
+    puts "==>FATAL: ${IN_DIR}/${DESIGN_NAME}_scaled.saif does not exist. Exiting..."
+    exit 1
 }
 
 ##### Sanity checks #####
@@ -127,10 +132,22 @@ set_max_transition  0.125 -clock_path [all_clocks]
 set CTS_CELLS_DEFAULT "CK*"
 set_clock_tree_reference_subset -clocks [all_clocks] -lib_cells [get_lib_cells $CTS_CELLS_DEFAULT]
 remove_clock_uncertainty [all_clocks]
+set_clock_uncertainty -setup 0.08 [get_clocks clk]
+set_clock_uncertainty -hold  0.02 [get_clocks clk]
 remove_ideal_network [all_fanout -flat -clock_tree]
 remove_ideal_network -all
 set_app_options -name opt.common.user_instance_name_prefix -value "clock_opt"
 set_app_options -name clock_opt.congestion.effort          -value high
+
+### Match PrimeTime signoff OCV derates during CTS & route_opt ###
+set_timing_derate -cell_delay -early 0.90
+set_timing_derate -cell_delay -late  1.05
+set_timing_derate -net_delay  -early 0.95
+set_timing_derate -net_delay  -late  1.10
+
+### Enable hold fixing during route_opt ###
+set_app_options -name route_opt.flow.enable_ccd -value true
+set_app_options -name opt.common.max_fanout     -value 32
 
 clock_opt -from build_clock -to build_clock
 
@@ -213,6 +230,11 @@ check_legality
 route_detail -incremental true -max_number_iterations 10
 redirect -file ${REPORT_DIR}/${DESIGN_NAME}.check_routes.rpt { check_routes }
 
+### Remove optimization derates & restore real signoff uncertainty before reporting/write_sdc ###
+reset_timing_derate
+remove_clock_uncertainty [all_clocks]
+set_clock_uncertainty -setup 0.05 [get_clocks clk]
+
 #### Final Reporting (includes report_design & report_area for Report II) ####
 report_design       > ${REPORT_DIR}/${DESIGN_NAME}.design.rpt
 report_utilization  > ${REPORT_DIR}/${DESIGN_NAME}.area.rpt
@@ -242,6 +264,7 @@ foreach {dtype rpt} {max timing_setup min timing_hold} {
 }
 
 ####### Sign-off Output Files #######
+set_clock_uncertainty -setup 0.05 [get_clocks clk]
 write_sdc -nosplit -output ${OUT_DIR}/${DESIGN_NAME}.sdc
 write_verilog -exclude {scalar_wire_declarations leaf_module_declarations pg_objects end_cap_cells well_tap_cells filler_cells pad_spacer_cells physical_only_cells cover_cells} -hierarchy all ${OUT_DIR}/${DESIGN_NAME}.v
 write_parasitics -hierarchical -compress -format spef -output ${OUT_DIR}/${DESIGN_NAME}.spef
@@ -257,3 +280,4 @@ save_block -as final_routed_design
 
 set elapsed_time [expr { ([clock seconds] - $start_time) / 60.0 }]
 puts [format "##### Done. Runtime: %.2f mins, Memory Used: %.1f GB #####" $elapsed_time [expr [mem] / 1000000.0]]
+exit

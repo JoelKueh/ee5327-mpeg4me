@@ -1,26 +1,41 @@
-##########################################################################
-# Lab 9 step 56: IR drop for ONE net (VDD or VSS).
-# Run one net per icc2_shell session - both nets in one session runs out of
-# memory on a 31 GB lab machine. Run from dp/:
-#   icc2_shell -f scripts/ir_drop.tcl
-# env LAB9_DESIGN (counter_cr | stop_watch) and LAB9_NET (VDD | VSS),
-# set by run_lab9.sh; defaults counter_cr / VDD.
-# Result: the "Maximum IR Drop for Net ..." line in the transcript.
-##########################################################################
-if {[info exists ::env(LAB9_DESIGN)]} {set DESIGN_NAME $::env(LAB9_DESIGN)} else {set DESIGN_NAME counter_cr}
-if {[info exists ::env(LAB9_NET)]}    {set NET $::env(LAB9_NET)}            else {set NET VSS}
+set DESIGN_NAME [expr {[info exists ::env(DESIGN_NAME)] ? $::env(DESIGN_NAME) : "h264_FINAL_FEW_PINS"}]
+set NET         [expr {[info exists ::env(IR_NET)]      ? $::env(IR_NET)      : "VDD"}]
+set BLOCK_NAME  [expr {[info exists ::env(IR_BLOCK)]    ? $::env(IR_BLOCK)    : "final_routed_design"}]
+
+# Power budget in mW (update to your PrimeTime total once clock_network inflation is fixed)
+set POWER_MW    [expr {[info exists ::env(IR_POWER_MW)] ? $::env(IR_POWER_MW) : 16.0}]
+
 open_lib $DESIGN_NAME -read
-open_block placement_done
-# leave the M1/M2 rails out of the analysis (full grid = 13M+ resistors, out of memory)
-set_app_options -name plan.pna.ignore_objects_below_layer -value M3
-set PADS "VDD:PVDD1CDGM_H VDD:PVDD1CDGM_V VSS:PVDD1CDGM_H VSS:PVDD1CDGM_V"
-if {$DESIGN_NAME eq "stop_watch"} {
-  # assignment: 1.05 V core, 5 mW power budget, limit 105 mV
-  analyze_power_plan -nets $NET -voltage 1.05 -power_budget 5 -pad_references $PADS
-} else {
-  # counter: 0.8 V core, power from the design
-  analyze_power_plan -nets $NET -voltage 0.8 -analyze_power -pad_references $PADS
+open_block $BLOCK_NAME
+
+# Place 4 evenly spaced virtual pads along each outer ring segment for $NET
+set ring_shapes [get_shapes -quiet -of_objects [get_nets $NET] -filter "shape_use==ring"]
+if {[sizeof_collection $ring_shapes] == 0} {
+    puts "==>FATAL: No ring shapes found for net $NET. Check power_planning.tcl."
+    exit 1
 }
-close_block -force
-close_lib
-exit
+
+set pads_per_side 4
+foreach_in_collection sh $ring_shapes {
+    set bbox [get_attribute $sh bbox]
+    set x0 [lindex $bbox 0 0]; set y0 [lindex $bbox 0 1]
+    set x1 [lindex $bbox 1 0]; set y1 [lindex $bbox 1 1]
+    set dx [expr {$x1 - $x0}]
+    set dy [expr {$y1 - $y0}]
+
+    for {set i 1} {$i <= $pads_per_side} {incr i} {
+        set frac [expr {double($i) / ($pads_per_side + 1)}]
+        if {$dx >= $dy} {
+            # Horizontal ring segment
+            set px [expr {$x0 + $dx * $frac}]
+            set py [expr {($y0 + $y1) / 2.0}]
+        } else {
+            # Vertical ring segment
+            set px [expr {($x0 + $x1) / 2.0}]
+            set py [expr {$y0 + $dy * $frac}]
+        }
+        set_virtual_pad -net $NET -coordinate [list $px $py]
+    }
+}
+
+analyze_power_plan -nets $NET -voltage 0.8 -power_budget $POWER_MW

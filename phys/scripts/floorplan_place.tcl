@@ -76,7 +76,10 @@ if {[file exists ${IN_DIR}/${DESIGN_NAME}.sdc]} {
 
 # Optional: Read SAIF for power reporting / low-power placement
 if {[file exists ${IN_DIR}/${DESIGN_NAME}_scaled.saif]} {
-    read_saif ${IN_DIR}/${DESIGN_NAME}_scaled.saif
+    read_saif ${IN_DIR}/${DESIGN_NAME}_scaled.saif -strip_path me_top_saif_tb/dut
+} else {
+    puts "==>FATAL: ${IN_DIR}/${DESIGN_NAME}_scaled.saif does not exist. Exiting..."
+    exit 1
 }
 
 ### Sanity checks ###
@@ -109,12 +112,13 @@ initialize_floorplan \
     -use_site_row
 
 ### Manual SRAM Macro Placement & Keepout Halos ###
-set ram_a [get_cells -quiet -hierarchical "control/comb8x8/ram_a/g_128x112_u_macro"]
-set ram_b [get_cells -quiet -hierarchical "control/comb8x8/ram_b/g_128x112_u_macro"]
-set ram_c [get_cells -quiet -hierarchical "control/comb8x8/ram_c/g_128x120_u_macro"]
 set sram_macros [get_cells -quiet -hierarchical -filter "is_hard_macro==true"]
+set ram_a [filter_collection $sram_macros "full_name=~*ram_a*"]
+set ram_b [filter_collection $sram_macros "full_name=~*ram_b*"]
+set ram_c [filter_collection $sram_macros "full_name=~*ram_c*"]
 
-if {[sizeof_collection $sram_macros] == 0} {
+if {[sizeof_collection $sram_macros] == 0 || [sizeof_collection $ram_a] != 1
+    || [sizeof_collection $ram_b] != 1 || [sizeof_collection $ram_c] != 1} {
     puts "==>FATAL: No SRAM macros found in design. Exiting..."
     exit
 }
@@ -235,8 +239,10 @@ if {$place_use_topo_mode == 1} {
 
     ### Optimizing logical DRCs (builds HFN buffer trees) & final placement ###
     set_app_options -name place.legalize.enable_prerouted_net_check -value false
+    set_clock_uncertainty -setup 0.12 [get_clocks clk]
     place_opt -from initial_drc -to initial_opto
     place_opt -from final_place
+    set_clock_uncertainty -setup 0.05 [get_clocks clk]
 
     ##### Reporting #############
     report_qor        > ${REPORT_DIR}/${DESIGN_NAME}_qor_final_place.rpt
@@ -250,3 +256,4 @@ if {$place_use_topo_mode == 1} {
 
 set elapsed_time [expr { ([clock seconds] - $start_time) / 60.0 }]
 puts [format "##### Done. Runtime: %.2f mins, Memory Used: %.1f GB #####" $elapsed_time [expr [mem] / 1000000.0]]
+exit

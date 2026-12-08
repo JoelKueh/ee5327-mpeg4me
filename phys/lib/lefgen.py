@@ -1,19 +1,19 @@
-#!/USR/BIN/ENv python3
-"""Generate a routable hard-macro LEF for the 4 SRAM macros."""
+#!/usr/bin/env python3
+"""Generate a routable single-sided hard-macro LEF for the 4 SRAM macros."""
 
 # ==============================================================================
 # PDK CONFIGURATION (Update these to match your tech LEF)
 # ==============================================================================
 OUTPUT_FILE = "sram_macros.lef"
-GRID = 0.005             # Manufacturing grid (um)
+GRID = 0.005              # Manufacturing grid (um)
 
 OBS_LAYERS = ["M1", "M2"] # Lower metals completely blocked inside the macro
-PIN_LAYER = "M3"          # Signal pin layer (vertical routing preferred)
+PIN_LAYER = "M3"          # Signal pin layer
 PG_LAYER = "M6"           # Power/Ground stripe layer (horizontal)
 
 PIN_WIDTH = 0.100         # Signal pin width (um)
 PIN_LENGTH = 0.400        # Signal pin depth into macro (um)
-PIN_PITCH = 0.560         # Center-to-center spacing (use 2x-4x track pitch)
+PIN_PITCH = 0.280         # Center-to-center spacing (keeps macro height <= 80 um after R90)
 EDGE_MARGIN = 2.000       # Clearance from macro corners (um)
 OBS_CLEARANCE = 0.400     # Gap between signal pins and M3 obstruction (um)
 
@@ -37,22 +37,24 @@ def snap(val, grid=GRID):
 
 
 def build_pin_list(data_bits):
-    """Split pins across bottom (inputs) and top (outputs) edges to avoid congestion."""
-    bottom_pins = [
+    """Place all signal pins on the bottom edge (y = 0).
+    Under R90 this edge faces East; under MXR90 it faces West.
+    """
+    pins = [
         ("CLK", "INPUT", "CLOCK"),
         ("WEN", "INPUT", "SIGNAL"),
         ("REN", "INPUT", "SIGNAL"),
         ("DFT_BYPASS", "INPUT", "SIGNAL"),
     ]
     for i in range(7):
-        bottom_pins.append((f"WADDR[{i}]", "INPUT", "SIGNAL"))
+        pins.append((f"WADDR[{i}]", "INPUT", "SIGNAL"))
     for i in range(7):
-        bottom_pins.append((f"RADDR[{i}]", "INPUT", "SIGNAL"))
+        pins.append((f"RADDR[{i}]", "INPUT", "SIGNAL"))
     for i in range(data_bits):
-        bottom_pins.append((f"WDATA[{i}]", "INPUT", "SIGNAL"))
-
-    top_pins = [(f"RDATA[{i}]", "OUTPUT", "SIGNAL") for i in range(data_bits)]
-    return bottom_pins, top_pins
+        pins.append((f"WDATA[{i}]", "INPUT", "SIGNAL"))
+    for i in range(data_bits):
+        pins.append((f"RDATA[{i}]", "OUTPUT", "SIGNAL"))
+    return pins
 
 
 def format_pin(name, direction, use, layer, x1, y1, x2, y2):
@@ -71,11 +73,10 @@ def format_pin(name, direction, use, layer, x1, y1, x2, y2):
 def generate_macro(macro):
     name = macro["name"]
     area = macro["area"]
-    bottom_pins, top_pins = build_pin_list(macro["data_bits"])
+    pins = build_pin_list(macro["data_bits"])
 
-    # Size width to fit all pins cleanly; derive height from target area
-    max_edge_pins = max(len(bottom_pins), len(top_pins))
-    min_width = (max_edge_pins - 1) * PIN_PITCH + 2 * EDGE_MARGIN + PIN_WIDTH
+    # Size width to fit all pins cleanly on one edge; derive height from target area
+    min_width = (len(pins) - 1) * PIN_PITCH + 2 * EDGE_MARGIN + PIN_WIDTH
     width = snap(max(min_width, area ** 0.5))
     height = snap(max(area / width, 20.0))
 
@@ -89,18 +90,11 @@ def generate_macro(macro):
         "",
     ]
 
-    # Place Bottom Edge Pins (Inputs)
-    for idx, (pname, pdir, puse) in enumerate(bottom_pins):
+    # Place All Signal Pins on Bottom Edge (y = 0)
+    for idx, (pname, pdir, puse) in enumerate(pins):
         x1 = snap(EDGE_MARGIN + idx * PIN_PITCH)
         x2 = snap(x1 + PIN_WIDTH)
         lines.append(format_pin(pname, pdir, puse, PIN_LAYER, x1, 0.0, x2, PIN_LENGTH))
-
-    # Place Top Edge Pins (Outputs)
-    for idx, (pname, pdir, puse) in enumerate(top_pins):
-        x1 = snap(EDGE_MARGIN + idx * PIN_PITCH)
-        x2 = snap(x1 + PIN_WIDTH)
-        y1 = snap(height - PIN_LENGTH)
-        lines.append(format_pin(pname, pdir, puse, PIN_LAYER, x1, y1, x2, height))
 
     # Place Horizontal Power/Ground Stripes on PG_LAYER
     pg_x1, pg_x2 = snap(1.0), snap(width - 1.0)
@@ -133,16 +127,15 @@ def generate_macro(macro):
         f"  END {VSS_NAME}\n"
     )
 
-    # Metal Obstructions
+    # Metal Obstructions (M3 cleared only along bottom pin edge)
     lines.append("  OBS")
     for layer in OBS_LAYERS:
         lines.append(f"    LAYER {layer} ;")
         lines.append(f"      RECT 0.000 0.000 {width:.3f} {height:.3f} ;")
 
     obs_y1 = snap(PIN_LENGTH + OBS_CLEARANCE)
-    obs_y2 = snap(height - PIN_LENGTH - OBS_CLEARANCE)
     lines.append(f"    LAYER {PIN_LAYER} ;")
-    lines.append(f"      RECT 0.000 {obs_y1:.3f} {width:.3f} {obs_y2:.3f} ;")
+    lines.append(f"      RECT 0.000 {obs_y1:.3f} {width:.3f} {height:.3f} ;")
     lines.append("  END")
     lines.append(f"END {name}\n")
 

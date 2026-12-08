@@ -69,5 +69,5 @@ group_libs
 check_workspace
 ## commiting the workspace ## 
 #commit_workspace -output  ${DESIGN_NAME} -directory ndms/
-process_workspaces -output  ${DESIGN_NAME} -directory ndms/
-
+process_workspaces -force -output ${DESIGN_NAME} -directory ndms/
+exit

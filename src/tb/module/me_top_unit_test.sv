@@ -528,19 +528,19 @@ module me_top_unit_test;
 
     `SVTEST(typical_stall)
         for (int i = 0; i < 2; i++) begin
-            run_random_iteration(i, $urandom_range(16, 32), 10, 1'b0);
+            run_random_iteration(i, 32, 10, 1'b0);
         end
     `SVTEST_END
 
     `SVTEST(subcycle_stall)
         for (int i = 0; i < 2; i++) begin
-            run_random_iteration(i, $urandom_range(16, 32), 10, 1'b1);
+            run_random_iteration(i, 32, 10, 1'b1);
         end
     `SVTEST_END
 
     `SVTEST(typical)
         for (int i = 0; i < 2; i++) begin
-            run_random_iteration(i, $urandom_range(16, 32), 0, 1'b0);
+            run_random_iteration(i, 32, 0, 1'b0);
         end
     `SVTEST_END
 

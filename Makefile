@@ -173,4 +173,24 @@ pnr:
 
 apr: floorplan pnr
 
-.PHONY: all build clean test test-module test-full list-tests filelist synth formality ndm floorplan pnr apr
+# ----- Signoff (PrimeTime) ---------------------------------------------------
+
+# ----- Signoff (PrimeTime) ---------------------------------------------------
+
+SIGNOFF_DIR ?= signoff
+PT_SCRIPT   ?= scripts/pt_flow.tcl
+
+signoff:
+	@echo "==> Preparing signoff input symlinks for $(DESIGN_NAME)"
+	@mkdir -p $(SIGNOFF_DIR)/inputs/$(DESIGN_NAME) $(SIGNOFF_DIR)/logs/$(DESIGN_NAME)
+	@for f in $(PHYS_DIR)/outputs_pnr/$(DESIGN_NAME)/*; do \
+		ln -sf $(CURDIR)/$$f $(SIGNOFF_DIR)/inputs/$(DESIGN_NAME)/$$(basename $$f); \
+	done
+	@ln -sf $(CURDIR)/$(SYNTH_DIR)/outputs/$(DESIGN_NAME)/$(DESIGN_NAME)_scaled.saif \
+		$(SIGNOFF_DIR)/inputs/$(DESIGN_NAME)/$(DESIGN_NAME)_scaled.saif
+	@echo "==> Running PrimeTime signoff for $(DESIGN_NAME) (top: $(TOP_MODULE))"
+	@cd $(SIGNOFF_DIR) && \
+		DESIGN_NAME=$(DESIGN_NAME) TOP_MODULE=$(TOP_MODULE) \
+		pt_shell -f $(PT_SCRIPT) -output_log_file logs/$(DESIGN_NAME)/pt_flow.log
+
+.PHONY: all build clean test test-module test-full list-tests filelist synth formality ndm floorplan pnr apr signoff

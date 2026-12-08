@@ -29,3 +29,8 @@ phys/*
 !phys/lib
 !phys/inputs
 !phys/scripts
+
+signoff/*
+!signoff/lib
+!signoff/inputs
+!signoff/scripts

@@ -1,0 +1,37 @@
+Pad (68.998 8.758) on Layer M8 Supplies 3.121 mA Current
+Pad (132.996 8.758) on Layer M8 Supplies 3.964 mA Current
+Pad (196.994 8.758) on Layer M8 Supplies 4.835 mA Current
+Pad (260.992 8.758) on Layer M8 Supplies 3.335 mA Current
+Pad (322.490 70.495) on Layer M9 Supplies 4.023 mA Current
+Pad (322.490 133.482) on Layer M9 Supplies 4.598 mA Current
+Pad (322.490 196.470) on Layer M9 Supplies 4.982 mA Current
+Pad (322.490 259.457) on Layer M9 Supplies 3.919 mA Current
+Pad (260.992 321.194) on Layer M8 Supplies 2.981 mA Current
+Pad (196.994 321.194) on Layer M8 Supplies 4.586 mA Current
+Pad (132.996 321.194) on Layer M8 Supplies 3.708 mA Current
+Pad (68.998 321.194) on Layer M8 Supplies 2.795 mA Current
+Pad (7.500 259.457) on Layer M9 Supplies 4.133 mA Current
+Pad (7.500 196.470) on Layer M9 Supplies 4.858 mA Current
+Pad (7.500 133.482) on Layer M9 Supplies 4.620 mA Current
+Pad (7.500 70.495) on Layer M9 Supplies 4.167 mA Current
+Maximum IR Drop for Net VDD: 3.509 mV at (159.190 157.488) on layer M1
+
+
+
+Pad (64.798 4.258) on Layer M8 Supplies 3.547 mA Current
+Pad (131.596 4.258) on Layer M8 Supplies 4.219 mA Current
+Pad (198.394 4.258) on Layer M8 Supplies 3.783 mA Current
+Pad (265.192 4.258) on Layer M8 Supplies 3.451 mA Current
+Pad (329.490 67.795) on Layer M9 Supplies 4.792 mA Current
+Pad (329.490 132.582) on Layer M9 Supplies 4.622 mA Current
+Pad (329.490 197.370) on Layer M9 Supplies 4.340 mA Current
+Pad (329.490 262.157) on Layer M9 Supplies 4.104 mA Current
+Pad (265.192 325.694) on Layer M8 Supplies 3.394 mA Current
+Pad (198.394 325.694) on Layer M8 Supplies 3.626 mA Current
+Pad (131.596 325.694) on Layer M8 Supplies 4.106 mA Current
+Pad (64.798 325.694) on Layer M8 Supplies 3.467 mA Current
+Pad (0.500 262.157) on Layer M9 Supplies 3.863 mA Current
+Pad (0.500 197.370) on Layer M9 Supplies 4.189 mA Current
+Pad (0.500 132.582) on Layer M9 Supplies 4.464 mA Current
+Pad (0.500 67.795) on Layer M9 Supplies 4.656 mA Current
+Maximum IR Drop for Net VSS: 3.808 mV at (168.640 169.584) on layer M1

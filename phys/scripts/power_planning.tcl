@@ -1,4 +1,3 @@
-
 create_pg_ring_pattern R2  -vertical_layer M9 -horizontal_layer M8 -horizontal_width 2.5 -vertical_width 5 -side_spacing { {side: 1 2 3 4} {spacing: 2 } }
  
 lappend pg_mesh_strategies ring2
@@ -13,10 +12,10 @@ set PG_grid {
     {M5 vertical 1.28   0.040 0.0 }   
     {M6 horizontal 1.28   0.040 0.0 }     
     {M7 vertical 5.12   0.040 0.0 }   
-    {M8 horizontal 8.064   0.062 0.0 }    
-    {M9 vertical 8.064   0.062 0.0 }  
-    {M10 horizontal 57.6   0.450 0.0 }    
-    {M11 vertical 57.6   0.450 0.0 }  
+    {M8 horizontal 8.064   0.500 0.0 }    
+    {M9 vertical 8.064   0.500 0.0 }  
+    {M10 horizontal 14.4   0.900 0.0 }    
+    {M11 vertical 14.4   0.900 0.0 }  
 }
 
 
@@ -38,7 +37,7 @@ foreach mesh_patter $PG_grid {
 	set pitch [lindex $mesh_patter 2]
 	set width [lindex $mesh_patter 3]
 	set offset [lindex $mesh_patter 4]
-	if {![regexp "M1$\|M2$\|M8$\|M9$" $layer]} {
+	if {![regexp "M1$\|M2$\|M8$\|M9$\|M10$\|M11$" $layer]} {
 		lappend pg_mesh_strategies pg_mesh_${layer}_strategy
 		create_pg_mesh_pattern pg_mesh_$layer \
 		-layers "{{${direction}_layer: $layer} {width: $width} {spacing: interleaving} {pitch: [expr $pitch*2]} {offset: $offset}}"	
@@ -47,10 +46,10 @@ foreach mesh_patter $PG_grid {
 		lappend pg_mesh_strategies pg_mesh_${layer}_strategy
 		create_pg_std_cell_conn_pattern ${layer}_std_cell_rails -layers $layer -rail_width $width -check_std_cell_drc false
 		set_pg_strategy pg_mesh_${layer}_strategy -core -pattern "{name: ${layer}_std_cell_rails}{nets: {VDD VSS}}" -blockage {{nets: VDD VSS}{macros_with_keepout: all}}
-	} elseif  {[regexp "M8$\|M9$" $layer]} {  
+	} elseif  {[regexp "M8$\|M9$\|M10$\|M11$" $layer]} {  
 		lappend pg_mesh_strategies pg_mesh_${layer}_strategy
-	        create_pg_mesh_pattern pg_mesh_$layer -layers "{{${direction}_layer: $layer} {width: $width} {spacing: interleaving} {pitch: [expr $pitch*2]} {offset: $offset}}"
-                set_pg_strategy pg_mesh_${layer}_strategy -core -pattern "{pattern: pg_mesh_${layer}} {nets:{VDD VSS} } "  -extension {{stop: outermost_ring} }
+		create_pg_mesh_pattern pg_mesh_$layer -layers "{{${direction}_layer: $layer} {width: $width} {spacing: interleaving} {pitch: [expr $pitch*2]} {offset: $offset}}"
+		set_pg_strategy pg_mesh_${layer}_strategy -core -pattern "{pattern: pg_mesh_${layer}} {nets:{VDD VSS} } "  -extension {{stop: outermost_ring} }
 	} else {} 
 }
 
