@@ -103,10 +103,10 @@ if {[sizeof_collection [get_ports -quiet test_se]] > 0} {
 #### Saving design before floorplanning ###
 save_lib -as ${DESIGN_NAME}_import_design
 
-#### Block-level floorplan: 330x330 um die, 280x280 um core (~55% util) ###
-# Core area: {25 25} to {305 305}
+#### Block-level floorplan: 360x330 um die, 310x280 um core ###
+# Core area: {25 25} to {335 305}
 initialize_floorplan \
-    -boundary { {0 0} {0 330} {330 330} {330 0} } \
+    -boundary { {0 0} {0 330} {360 330} {360 0} } \
     -control_type die \
     -core_offset {25 25 25 25} \
     -use_site_row
@@ -124,20 +124,18 @@ if {[sizeof_collection $sram_macros] == 0 || [sizeof_collection $ram_a] != 1
 }
 
 # Orient small SRAMs so pins face East (into core) and large SRAM so pins face West
-# (Assumes R90 puts pins on the East edge, matching your original ram_a/ram_c orientation)
 set_attribute $ram_a orientation R90
 set_attribute $ram_b orientation R90
 set_attribute $ram_c orientation MXR90
 
 # Left side (x = 30, leaving 5 um halo from x = 25 left core edge):
 # ram_a: y = 219.0 to 299.34 (5.66 um below y = 305 top core edge)
-# ram_b: y = 128.0 to 208.34 (10.66 um channel below ram_a for 5+5 um halos)
+# ram_b: y = 115.0 to 195.34 (23.66 um channel below ram_a -> 13.66 um clear between 5+5 um halos)
 move_objects -to {30.0 219.0} $ram_a
-move_objects -to {30.0 128.0} $ram_b
+move_objects -to {30.0 115.0} $ram_b
 
-# Right side (x = 255.0 to 299.73, leaving 5.27 um halo from x = 305 right core edge):
-# ram_c: y = 215.0 to 299.82 (5.18 um below y = 305 top core edge)
-move_objects -to {255.0 215.0} $ram_c
+# Right side (x = 285.0 to 329.73, leaving 5.27 um halo from x = 335 right core edge):
+move_objects -to {285.0 215.0} $ram_c
 
 # 5 um hard keepout halo on all sides
 create_keepout_margin -type hard -outer {5 5 5 5} $sram_macros
@@ -146,6 +144,12 @@ create_keepout_margin -type hard -outer {5 5 5 5} $sram_macros
 legalize_placement -cells $sram_macros
 check_legality -cells $sram_macros
 set_attribute $sram_macros physical_status fixed
+
+### Routing directions (N16 VHV) - set before pin placement & power planning ###
+set VERTICAL_ROUTING_LAYER_LIST   "M1 M3 M5 M7 M9 M11"
+set HORIZONTAL_ROUTING_LAYER_LIST "M2 M4 M6 M8 M10"
+set_attribute -object [get_layers $VERTICAL_ROUTING_LAYER_LIST]   -name routing_direction -value vertical -quiet
+set_attribute -object [get_layers $HORIZONTAL_ROUTING_LAYER_LIST] -name routing_direction -value horizontal -quiet
 
 ### Place block-level metal boundary pins AFTER macros are fixed ###
 place_pins -self
@@ -174,12 +178,6 @@ group_path -name reg2reg -from [all_registers -clock_pins] -to [all_registers -d
 connect_pg_net -automatic
 check_mv_design -pg_pin -pg_netlist
 
-### Routing directions (N16 VHV) ###
-set VERTICAL_ROUTING_LAYER_LIST   "M1 M3 M5 M7 M9 M11"
-set HORIZONTAL_ROUTING_LAYER_LIST "M2 M4 M6 M8 M10"
-set_attribute -object [get_layers $VERTICAL_ROUTING_LAYER_LIST]   -name routing_direction -value vertical -quiet
-set_attribute -object [get_layers $HORIZONTAL_ROUTING_LAYER_LIST] -name routing_direction -value horizontal -quiet
-
 ### Block-level input transition and output load ###
 remove_driving_cell [remove_from_collection [all_inputs] [all_outputs]]
 set_input_transition 0.05 [remove_from_collection [all_inputs] [all_outputs]]
@@ -195,11 +193,15 @@ remove_buffer_trees -hfs_fanout_threshold 1 -all
 set_app_options -name plan.place.auto_max_density            -value true
 set_app_options -name plan.place.default_keepout             -value true
 set_app_options -name place.coarse.auto_density_control      -value true
-set_app_options -name place.coarse.congestion_driven_max_util -value 0.85
+set_app_options -name place.coarse.max_density               -value 0.65
+set_app_options -name place.coarse.congestion_driven_max_util -value 0.65
 set_app_options -name place.coarse.pin_density_aware         -value true
 set_app_options -name place.coarse.auto_timing_control       -value true
 set_app_options -name place.coarse.balance_registers         -value true
 set_app_options -name place.coarse.congestion_layer_aware    -value true
+
+set_app_options -name place_opt.congestion.effort  -value high
+set_app_options -name place_opt.final_place.effort -value high
 
 create_placement -timing_driven -congestion -congestion_effort high
 connect_pg_net

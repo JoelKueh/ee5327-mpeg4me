@@ -12,10 +12,10 @@ set PG_grid {
     {M5 vertical 1.28   0.040 0.0 }   
     {M6 horizontal 1.28   0.040 0.0 }     
     {M7 vertical 5.12   0.040 0.0 }   
-    {M8 horizontal 8.064   0.500 0.0 }    
-    {M9 vertical 8.064   0.500 0.0 }  
-    {M10 horizontal 14.4   0.900 0.0 }    
-    {M11 vertical 14.4   0.900 0.0 }  
+    {M8 horizontal 8.064   0.250 0.0 }    
+    {M9 vertical 8.064   0.250 0.0 }  
+    {M10 horizontal 28.8   0.600 0.0 }    
+    {M11 vertical 28.8   0.600 0.0 }  
 }
 
 
@@ -53,4 +53,4 @@ foreach mesh_patter $PG_grid {
 	} else {} 
 }
 
-compile_pg -strategies $pg_mesh_strategies  -ignore_drc
+compile_pg -strategies $pg_mesh_strategies -ignore_drc

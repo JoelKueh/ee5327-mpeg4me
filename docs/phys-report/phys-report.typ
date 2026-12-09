@@ -32,7 +32,7 @@ each 16x16 macroblock and all of its supported subdivisions (4x4, 4x8, 8x4, 8x8,
 
 #figure(
   include "diagrams/h264.typ",
-  caption: [H.264 block matching with all possible subdividions.]
+  caption: [H.264 block matching with all possible subdivisions.]
 )
 
 #pagebreak()
@@ -91,7 +91,7 @@ The SAD Computation module instantiates four of these arrays so that it can comp
 every cycle. To generate 16x16 and larger SADs, the reference design merges smaller SADs in SAD Summation
 modules across multiple passes of the reference frame. Values from previous passes are stored in SRAMs to
 support this. The rows of SAD values are sent to the SAD Comparator module, which performs a pipelined
-64-to-1 MIN reduction to compute the optimial motion vector for the row. The optimal motion vector for
+64-to-1 MIN reduction to compute the optimal motion vector for the row. The optimal motion vector for
 the entire 64x64 search window is stored in a register.
 
 #pagebreak()
@@ -125,7 +125,7 @@ the large adder trees to be reused across multiple cycles.
 
 The updated PE architecture uses a modified input schedule. The current block data changes on every cycle
 as it rotates through the array circular buffer, but the reference block data changes on one in every four
-cycles as the accumulator registers are updated. Each array produces one, continguous row of SAD values
+cycles as the accumulator registers are updated. Each array produces one, contiguous row of SAD values
 every four cycles. This output is stored in a hold register and multiplexed onto a quarter-width bus with a 4-element
 strided output pattern.
 
@@ -133,7 +133,7 @@ This particular output schedule allows us to cut the width of the datapath in th
 Summation modules by four and allows us to achieve nearly a 4x reduction in area (consistent with the
 4x reduction in throughput from the PE reconfiguration). Another benefit of this 4-cycle output schedule
 is that it allows us to fold the SRAMs that stored intermediate SAD results. The original design uses
-32-word, 480-bit SRAMs. The updated design uses 128-word, 120-bit SRAMs (greatly improving SRAM bit desnsity
+32-word, 480-bit SRAMs. The updated design uses 128-word, 120-bit SRAMs (greatly improving SRAM bit density
 and routability).
 
 == IO / Block Diagram
@@ -186,7 +186,7 @@ to reduce the area of the SAD Summation and SAD Comparator modules.
 
 = Synthesis Results
 
-Below is a table of the performance of the design on common resuolutions and framerates.
+Below is a table of the performance of the design on common resolutions and framerates.
 
 #figure(
   table(
@@ -205,12 +205,12 @@ Below is a table of the performance of the design on common resuolutions and fra
   caption: [Performance of the design at different resolutions and frame rates.]
 )
 
-The significant achitecutral changes that I made following report 1 significantly improved the synthesis
-results. Below is a comparson of my different designs to the reference at 3840x2160, 30 Hz. Design A
+The significant architectural changes that I made following report 1 significantly improved the synthesis
+results. Below is a comparison of my different designs to the reference at 3840x2160, 30 Hz. Design A
 is a direct reparameterization of the reference for a 32-bit search window and a maximum block size of 16x16.
 Design B is the design that I used in report 1. Design C my final design described above. I do not have SRAM
 area estimates for designs A and B because of the routability and bit-density concerns described in the
-architecutre section. SRAM area in design C is estimated using a bit density of 0.216 $mu"m"^2$ per bit.
+architecture section. SRAM area in design C is estimated using a bit density of 0.216 $mu"m"^2$ per bit.
 
 // NOTE: NAND2 is 0.207360um^2
 
@@ -235,7 +235,7 @@ architecutre section. SRAM area in design C is estimated using a bit density of 
 
 My modified design has a gate count that is 14.5 times smaller than the reference. The gate count
 estimate for Design C and the reference is normalized to the area of a NAND2 gate in TSMC16
-and TSMC32 respectively. This difference is therefore mostly independent of process improvmenets.
+and TSMC32 respectively. This difference is therefore mostly independent of process improvements.
 Reducing the size of the search window cut the width of the datapath in half. My architecture change
 cut the throughput by four (another 4x savings). The remaining 1.8x savings comes from the removal of
 the 32x32 and 64x64 summation stages and the improved SRAM bit density of the folded SRAMs.
@@ -297,7 +297,7 @@ problems with the design. The passing results are below.
 = APR Results
 
 The high throughput and bandwidth requirements for my motion estimation core require a high-speed DRAM interface.
-Naively connecting my design directly to IO pads is infeasible due to the high pin count. I therefore ommitted
+Naively connecting my design directly to IO pads is infeasible due to the high pin count. I therefore omitted
 the IO ring and ran the 800 MHz synthesized design through APR as a block-level design. I generated LEF files for
 the different SRAMs in the design using a python script, and placed them as hard-macros manually in my floorplanning
 flow.
@@ -540,7 +540,7 @@ INFO:  [8208475][me_top_ut]: PASSED (3 of 3 tests passing)
 
 = Conclusions
 
-In this project, I designed a hardare accelerator core for H.264 motion estimation. Using @key as a
+In this project, I designed a hardware accelerator core for H.264 motion estimation. Using @key as a
 reference, I developed a modified architecture for motion estimation, then synthesized it on TSMC16
 and ran it through the physical design flow. A summary of my final results is below:
 
@@ -571,7 +571,7 @@ and ran it through the physical design flow. A summary of my final results is be
 This has been a very challenging project. The motion estimation algorithm itself is not incredibly
 complex, but the scale that I chose to work at turned out to be very ambitious. Performing full search
 on 4K, 30 Hz video is incredibly computationally expensive. Making this manageable for APR took a lot
-of significant architecure work. Additionally, it was very difficult to get the SRAMs to work in the
+of significant architecture work. Additionally, it was very difficult to get the SRAMs to work in the
 design. Between creating logical models for simulation, the black-box LIB file for synthesis, the logical
 model for DFT and Formality, and the LEF file placement and routing, there were a lot of challenges that
 I had to overcome that were not addressed in the lab.
@@ -844,3 +844,4 @@ Distribution                         Registers       Registers
 0%                                   1345            12.6%
 ------------------------------------------------------------------------------------
 ```
+

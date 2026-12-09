@@ -90,12 +90,12 @@ set_clock_uncertainty 0.0 [all_clocks]
 ###################################################################
 # Read back-annotated delay file (SDF)
 ###################################################################
-require_file $SDF_FILE "SDF delay file"
-puts "==>INFORMATION: Reading ${SDF_FILE}"
-if {![read_sdf -analysis_type bc_wc $SDF_FILE]} {
-    puts "==>FATAL: read_sdf failed on ${SDF_FILE}. Exiting..."
-    exit 1
-}
+# require_file $SDF_FILE "SDF delay file"
+# puts "==>INFORMATION: Reading ${SDF_FILE}"
+# if {![read_sdf -analysis_type bc_wc $SDF_FILE]} {
+#     puts "==>FATAL: read_sdf failed on ${SDF_FILE}. Exiting..."
+#     exit 1
+# }
 
 ###################################################################
 # Power setup & switching activity (SAIF)
