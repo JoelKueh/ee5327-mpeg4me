@@ -58,7 +58,7 @@ the search space, it achieves higher encoding efficiencies than sequential fast-
 
 == Reference Design
 
-The key idea behind the the architecture proposed in @key
+The key idea behind the architecture proposed in @key
 is that SAD results for small block sizes can be merged to form
 SAD results for larger blocks. Data is streamed into a compute module that computes first-level
 SADs directly. Data from the first-level SADs is merged recursively in a series of summation
@@ -73,7 +73,7 @@ datapath to extract the minimum SAD value and associated motion vector.
 #pagebreak()
 
 At the core of this design is the SAD computation module, which computes the small 4x4 and 8x8
-SADs directly with a four large processing arrays. Each array computes all possible 4x4 SAD
+SADs directly with four large processing arrays. Each array computes all possible 4x4 SAD
 values for one 4x4 region of the current block. By merging the results of these 4x4 regions
 together, the paper computes the 8x8 SAD values for a full 8x8 region of the current block.
 
@@ -84,8 +84,8 @@ together, the paper computes the 8x8 SAD values for a full 8x8 region of the cur
 
 Each processing engine (PE) in the array computes a full 4x1 SAD every cycle (an 8-element, 8-bit SUM
 reduction tree). The width of the processing engine array is chosen so that it can process one row of
-so that one row of the reference frame in every cycle. After a three-cycle warm-up period, one 64-element
-row of 4x4 SAD values sent on the output on every cycle. Each array therefore contains 256 PEs.
+the reference frame in every cycle. After a three-cycle warm-up period, one 64-element
+row of 4x4 SAD values is sent on the output on every cycle. Each array therefore contains 256 PEs.
 
 The SAD Computation module instantiates four of these arrays so that it can compute one 8x8 row of SADs on
 every cycle. To generate 16x16 and larger SADs, the reference design merges smaller SADs in SAD Summation
@@ -207,8 +207,8 @@ Below is a table of the performance of the design on common resolutions and fram
 
 The significant architectural changes that I made following report 1 significantly improved the synthesis
 results. Below is a comparison of my different designs to the reference at 3840x2160, 30 Hz. Design A
-is a direct reparameterization of the reference for a 32-bit search window and a maximum block size of 16x16.
-Design B is the design that I used in report 1. Design C my final design described above. I do not have SRAM
+is a direct reparameterization of the reference for a 32x32 search window and a maximum block size of 16x16.
+Design B is the design that I used in report 1. Design C is my final design described above. I do not have SRAM
 area estimates for designs A and B because of the routability and bit-density concerns described in the
 architecture section. SRAM area in design C is estimated using a bit density of 0.216 $mu"m"^2$ per bit.
 
@@ -303,12 +303,12 @@ the different SRAMs in the design using a python script, and placed them as hard
 flow.
 
 #figure(
-  image("images/routed.png", width: 54%),
+  image("images/routed.png", width: 70%),
   caption: [Screenshot of the routed design.]
 )
 
-Congestion in the design is manageable. There is one, significant congestion hotspot ICC2 appeared to be
-able to resolve correctly in the routing phase.
+Congestion in the design is manageable. There are a couple of routing hotspots that ICC2 appears to have
+resolved correctly in the routing phase.
 
 #figure(
   table(
@@ -320,18 +320,37 @@ able to resolve correctly in the routing phase.
     table.header(
       [*Overflow Range*], [*\# GCells*]
     ),
-    [7.00 – 10.00], [2],
-    [6.00 – 7.00], [0],
-    [5.00 – 6.00], [0],
+    [5.00 – 6.00], [1],
     [4.00 – 5.00], [3],
-    [3.00 – 4.00], [10],
-    [2.00 – 3.00], [131],
-    [1.00 – 2.00], [1,566],
-    [0.00 – 1.00], [49,159],
-    [−48.00 – 0.00], [603,497],
-    [Blocked], [0],
+    [3.00 – 4.00], [12],
+    [2.00 – 3.00], [168],
+    [1.00 – 2.00], [1907],
+    [0.00 – 1.00], [47726],
+    [−48.00 – 0.00], [665180],
   ),
   caption: [Routing congestion overflow distribution.],
+)
+
+To run IR drop analysis, I had to insert virtual pads into the design as my design lacked an IO ring.
+The tool found that the IR drop across the core was manageable (around 8-9 mV).
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto),
+    align: (left, right, right, center),
+    inset: 6pt,
+    stroke: 0.5pt + luma(200),
+    fill: (_, y) => if y == 0 { luma(235) },
+    table.header(
+      [*Net*],
+      [*Max IR Drop*],
+      [*Location (x, y)*],
+      [*Layer*],
+    ),
+    [VDD], [8.049 mV], [(173.950, 164.400)], [M1],
+    [VSS], [8.897 mV], [(188.800, 151.152)], [M1],
+  ),
+  caption: [Maximum IR drop per power net.]
 )
 
 At 800 MHz, the critical path was identified by Synopsys PrimeTime to be this path in the comparator module.
@@ -343,7 +362,7 @@ PE modules. If I wanted to push clock frequency further, I would have to add int
 those paths.
 
 #figure(
-  image("images/critical_path.png", width: 60%),
+  image("images/critical_path.png", width: 63%),
   caption: [Screenshot of the critical path identified by PrimeTime.]
 )
 
@@ -363,11 +382,11 @@ timing for setup and hold across all path groups. The design has no combinationa
       [*Slack*],
     ),
     [`reg2reg`], [Setup], [0.03],
-    [`inputs`],  [Setup], [0.46],
-    [`output`],  [Setup], [0.88],
-    [`reg2reg`], [Hold],  [0.00],
-    [`inputs`],  [Hold],  [0.03],
-    [`output`],  [Hold],  [0.13],
+    [`inputs`],  [Setup], [0.26],
+    [`output`],  [Setup], [0.92],
+    [`reg2reg`], [Hold],  [0.01],
+    [`inputs`],  [Hold],  [0.02],
+    [`output`],  [Hold],  [0.11],
   ),
   caption: [Summary of the worst-case timing paths with derates reported by PrimeTime.]
 )
@@ -387,16 +406,16 @@ produced:
       [*Power (mW)*],
       [*Share*],
     ),
-    [`combinational`], [22.4],    [43.27%],
-    [`clock_network`], [19.8],    [38.28%],
-    [`register`],      [9.329],   [18.04%],
-    [`black_box`],     [0.215],   [0.42%],
-    [*Total*],         [*51.7*],  [*100.00%*],
+    [`combinational`], [20.9],    [40.88%],
+    [`clock_network`], [21.4],    [41.74%],
+    [`register`],      [8.668],   [16.93%],
+    [`black_box`],     [0.230],   [0.45%],
+    [*Total*],         [*51.2*],  [*100.00%*],
   ),
   caption: [Power report results generated by PrimeTime.]
 )
 
-The clock gating effectiveness was 31.9%:
+The clock gating effectiveness was 31.8%:
 
 #figure(
   table(
@@ -410,16 +429,16 @@ The clock gating effectiveness was 31.9%:
       [*Registers*],
       [*Share*],
     ),
-    [100%],       [0],     [0.0%],
-    [80% -- 100%], [2233],  [20.9%],
-    [60% -- 80%],  [1911],  [17.9%],
+    [100%],        [0],     [0.0%],
+    [80% -- 100%], [2259],  [21.2%],
+    [60% -- 80%],  [1885],  [17.7%],
     [40% -- 60%],  [24],    [0.2%],
     [20% -- 40%],  [25],    [0.2%],
     [0% -- 20%],   [5134],  [48.1%],
-    [0%],         [1345],  [12.6%],
+    [0%],          [1345],  [12.6%],
     table.footer(
       [*Avg. Gating Efficiency*],
-      table.cell(colspan: 2)[*31.9%*],
+      table.cell(colspan: 2)[*31.8%*],
     ),
   ),
   caption: [Clock gating effectiveness report generated by PrimeTime.]
@@ -441,7 +460,7 @@ and not of our implementation. The objective of our verification is to ensure th
 correctness of our implementation. The design is verified against a golden model which outputs all
 of the minimum SAD values in the current and reference frames.
 
-The design was verified using a bottom-up approach with series of module-level and functional tests.
+The design was verified using a bottom-up approach with a series of module-level and functional tests.
 All tests are implemented in the SVUnit testing framework. In the functional test, current and
 reference frames are entirely random and therefore are not representative of real video.
 All tests are self-checking, and compare results against a software golden model written in SV.
@@ -459,7 +478,7 @@ testbench. A "typical" test is present in all testbenches that exercises the des
 input data. Each testbench also has a "typical_stall" test that verifies behavior with frequent,
 random stall assertion.
 
-At the top level, the "typical" test runs for some number of blocks randomized 64 blocks. A complete
+At the top level, the "typical" test runs for 64 randomized blocks. A complete
 test suite will run the design through 320 candidate blocks, testing the datapath as well as control
 signaling including stall and clear.
 
@@ -552,16 +571,17 @@ and ran it through the physical design flow. A summary of my final results is be
     stroke: 0.5pt + luma(200),
     fill: (_, y) => if y == 0 { luma(235) },
     table.header(
-      [*Metrics*], [*Unit*], [*Reference Design*], [*Your Design*]
+      [*Metrics*], [*Unit*], [*Reference Design*], [*Design C*]
     ),
     [Process], [--], [TSMC32], [TSMC16],
     [Standard / Search Window], [--], [H.265 / 64×64], [H.264 / 32×32],
     [Gate Count (NAND2 eq.)], [k], [2,878], [199],
     [Clock Frequency (APR)], [MHz], [282], [800 (up to 1,200)],
     [Total Cell Area (Logic + SRAM)], [$mu"m"^2$], [--], [41,417],
-    [Total Power (at 800 MHz)], [mW], [--], [51.7],
-    [Clock Gating Efficiency], [%], [--], [31.9],
-    [Worst-Case Setup / Hold Slack], [ns], [--], [0.03 / 0.00],
+    [Total Power (at 800 MHz)], [mW], [--], [51.2],
+    [Clock Gating Efficiency], [%], [--], [31.8],
+    [Max IR Drop (VDD / VSS)], [mV], [--], [8.049 / 8.897],
+    [Worst-Case Setup / Hold Slack], [ns], [--], [0.03 / 0.01],
     [ATPG Test Coverage], [%], [--], [99.98],
     [Formality Equivalence], [pts], [--], [11,193 / 11,193],
   ),
@@ -636,7 +656,7 @@ I had to overcome that were not addressed in the lab.
 
 === Constraint Report
 
-Only the max-area constraint fails. This is and optimization target and not an actual failure.
+Only the max-area constraint fails. This is an optimization target and not an actual failure.
 
 ```
 ****************************************
@@ -715,8 +735,8 @@ Failing (not equivalent)       0       0       0       0       0       0       0
 Scenario           'default'
 Timing Path Group  'reg2reg'
 ----------------------------------------
-Levels of Logic:                     57
-Critical Path Length:              1.01
+Levels of Logic:                     71
+Critical Path Length:              1.02
 Critical Path Slack:               0.08
 Critical Path Clk Period:          1.25
 Total Negative Slack:              0.00
@@ -730,13 +750,13 @@ No. of Hold Violations:               0
 Cell Count
 ----------------------------------------
 Hierarchical Cell Count:            310
-Hierarchical Port Count:          31596
-Leaf Cell Count:                  52786
-Buf/Inv Cell Count:                4171
-Buf Cell Count:                    1239
-Inv Cell Count:                    2932
+Hierarchical Port Count:          32615
+Leaf Cell Count:                  54338
+Buf/Inv Cell Count:                5539
+Buf Cell Count:                    1278
+Inv Cell Count:                    4261
 CT Buf/Inv Cell Count:                0
-Combinational Cell Count:         41948
+Combinational Cell Count:         43500
    Single-bit Isolation Cell Count:                        0
    Multi-bit Isolation Cell Count:                         0
    Isolation Cell Banking Ratio:                           0.00%
@@ -759,19 +779,59 @@ Macro Count:                          3
 
 Area
 ----------------------------------------
-Combinational Area:            20081.62
-Noncombinational Area:         11683.75
-Buf/Inv Area:                    875.63
-Total Buffer Area:               370.24
-Total Inverter Area:             505.39
+Combinational Area:            20137.46
+Noncombinational Area:         11678.26
+Buf/Inv Area:                   1101.91
+Total Buffer Area:               390.25
+Total Inverter Area:             711.66
 Macro/Black Box Area:           9496.05
 Net Area:                             0
-Net XLength:                  346614.99
-Net YLength:                  338844.94
+Net XLength:                  353520.64
+Net YLength:                  342881.26
 ----------------------------------------
-Cell Area (netlist):                          41261.43
-Cell Area (netlist and physical only):        70117.59
-Net Length:                   685459.94
+Cell Area (netlist):                          41311.76
+Cell Area (netlist and physical only):        73102.80
+Net Length:                   696401.90
+```
+
+=== IR Drop
+
+```
+Pad (70.792 4.258) on Layer M8 Supplies 3.577 mA Current
+Pad (143.584 4.258) on Layer M8 Supplies 4.094 mA Current
+Pad (216.376 4.258) on Layer M8 Supplies 4.741 mA Current
+Pad (289.168 4.258) on Layer M8 Supplies 4.061 mA Current
+Pad (359.460 67.795) on Layer M9 Supplies 3.996 mA Current
+Pad (359.460 132.582) on Layer M9 Supplies 4.330 mA Current
+Pad (359.460 197.370) on Layer M9 Supplies 4.140 mA Current
+Pad (359.460 262.157) on Layer M9 Supplies 3.591 mA Current
+Pad (289.168 325.694) on Layer M8 Supplies 3.832 mA Current
+Pad (216.376 325.694) on Layer M8 Supplies 4.535 mA Current
+Pad (143.584 325.694) on Layer M8 Supplies 3.889 mA Current
+Pad (70.792 325.694) on Layer M8 Supplies 3.356 mA Current
+Pad (0.500 262.157) on Layer M9 Supplies 3.712 mA Current
+Pad (0.500 197.370) on Layer M9 Supplies 3.916 mA Current
+Pad (0.500 132.582) on Layer M9 Supplies 3.998 mA Current
+Pad (0.500 67.795) on Layer M9 Supplies 4.231 mA Current
+Maximum IR Drop for Net VSS: 8.897 mV at (188.800 151.152) on layer M1
+
+Pad (74.992 8.758) on Layer M8 Supplies 3.645 mA Current
+Pad (144.984 8.758) on Layer M8 Supplies 5.092 mA Current
+Pad (214.976 8.758) on Layer M8 Supplies 4.160 mA Current
+Pad (284.968 8.758) on Layer M8 Supplies 3.369 mA Current
+Pad (352.460 70.495) on Layer M9 Supplies 3.804 mA Current
+Pad (352.460 133.482) on Layer M9 Supplies 4.589 mA Current
+Pad (352.460 196.470) on Layer M9 Supplies 4.954 mA Current
+Pad (352.460 259.457) on Layer M9 Supplies 3.773 mA Current
+Pad (284.968 321.194) on Layer M8 Supplies 2.963 mA Current
+Pad (214.976 321.194) on Layer M8 Supplies 3.905 mA Current
+Pad (144.984 321.194) on Layer M8 Supplies 4.737 mA Current
+Pad (74.992 321.194) on Layer M8 Supplies 3.127 mA Current
+Pad (7.500 259.457) on Layer M9 Supplies 3.556 mA Current
+Pad (7.500 196.470) on Layer M9 Supplies 4.555 mA Current
+Pad (7.500 133.482) on Layer M9 Supplies 4.373 mA Current
+Pad (7.500 70.495) on Layer M9 Supplies 3.397 mA Current
+Maximum IR Drop for Net VDD: 8.049 mV at (173.950 164.400) on layer M1
 ```
 
 #pagebreak()
@@ -781,11 +841,11 @@ Net Length:                   685459.94
 === Timing
 
 ```
-  Startpoint: control/computer/sad_8x8_q_reg_0__0_
+  Startpoint: control/computer/sad_4x4_q_reg_1__0__1_
                (rising edge-triggered flip-flop clocked by clk)
-  Endpoint: control/comparator_8x8/clk_gate_result_col_q_reg/latch
+  Endpoint: control/comparator_4x4_1__comparator/clk_gate_result_col_q_reg/latch
                (rising clock gating-check end-point clocked by clk)
-  Last common pin: cts_inv_298110768/ZN
+  Last common pin: cts_inv_307810773/ZN
   Path Group: reg2reg
   Path Type: max
   Max Data Paths Derating Factor  : 1.05(cell)  1.10(net)
@@ -803,19 +863,19 @@ Net Length:                   685459.94
                         Internal  Switching  Leakage    Total
 Power Group             Power     Power      Power      Power   (     %)  Attrs
 --------------------------------------------------------------------------------
-clock_network              0.0155 4.278e-03 4.888e-06    0.0198 (38.28%)  i
-register                6.320e-03 2.965e-03 4.371e-05 9.329e-03 (18.04%)  
-combinational           9.603e-03    0.0127 3.541e-05    0.0224 (43.27%)  
-sequential                 0.0000    0.0000    0.0000    0.0000 ( 0.00%)  
-memory                     0.0000    0.0000    0.0000    0.0000 ( 0.00%)  
-io_pad                     0.0000    0.0000    0.0000    0.0000 ( 0.00%)  
-black_box                  0.0000 1.776e-04 3.740e-05 2.150e-04 ( 0.42%)  
+clock_network              0.0171 4.285e-03 4.141e-06    0.0214 (41.74%)  i
+register                5.896e-03 2.735e-03 3.741e-05 8.668e-03 (16.93%)
+combinational           8.860e-03    0.0120 5.746e-05    0.0209 (40.88%)
+sequential                 0.0000    0.0000    0.0000    0.0000 ( 0.00%)
+memory                     0.0000    0.0000    0.0000    0.0000 ( 0.00%)
+io_pad                     0.0000    0.0000    0.0000    0.0000 ( 0.00%)
+black_box                  0.0000 1.933e-04 3.740e-05 2.307e-04 ( 0.45%)
 
-  Net Switching Power  =    0.0202   (38.98%)
-  Cell Internal Power  =    0.0314   (60.78%)
-  Cell Leakage Power   = 1.214e-04   ( 0.23%)
+  Net Switching Power  =    0.0192   (37.55%)
+  Cell Internal Power  =    0.0318   (62.18%)
+  Cell Leakage Power   = 1.364e-04   ( 0.27%)
                          ---------
-Total Power            =    0.0517  (100.00%)
+Total Power            =    0.0512  (100.00%)
 ```
 
 === Clock Gating
@@ -829,15 +889,15 @@ Clock: clk
       + Number of Gated Registers: 9327 (87.4 %)
   + Number of Clock Gates: 165
   + Max Number of Clock Gate Stage: 1
-  + Average Clock Toggle Rate at Registers: 1.09035
-  + Average Register Gating Efficiency (savings with respect to root clock): 31.9%
+  + Average Clock Toggle Rate at Registers: 1.09039
+  + Average Register Gating Efficiency (savings with respect to root clock): 31.8%
 ------------------------------------------------------------------------------------
 Toggle Savings                       Number of       % of
 Distribution                         Registers       Registers
 ---------------------------------------------------------------------------
 100%                                 0               0.0%
-80% - 100%                           2233            20.9%
-60% - 80%                            1911            17.9%
+80% - 100%                           2259            21.2%
+60% - 80%                            1885            17.7%
 40% - 60%                            24              0.2%
 20% - 40%                            25              0.2%
 0% - 20%                             5134            48.1%
